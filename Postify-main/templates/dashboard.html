@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Postify</title>
+    <link rel="shortcut icon" href="../static/assets/images/logo/postify-logo-03-01.png" type="image/png" />
+
+    <link rel="stylesheet" href="../static/assets/css/styles.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+
+  </head>
+
+  <body>
+
+    <!-- Sidebar -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+    <div class="sidebar " id="sidebar">
+      <div style="display: flex; flex-direction: row;">
+        <img src="../static/assets/images/logo/postify-logo-03-01.png" alt="logo" style="height: 50px;">
+        <h3 style="color: white; font-size: 2.7rem !important;">Postify</h3>
+      </div>
+      <div class="logo">
+          {% if user and user.profile_picture %}
+              <img src="{{ user.profile_picture }}" alt="Profile Picture" style="width: 100px; height: 100px; border-radius: 50%; border: 1.5px solid white;">
+          {% else %}
+              <img src="../static/assets/images/logo/134996379_da7ed7b0-5f66-4f97-a610-51100d3b9fd2.jpg" alt="Empty picture" style="width: 100px; height: 100px; border-radius: 50%; border: 1.5px solid white;">
+          {% endif %}
+          
+          <!-- Display User Name -->
+          {% if user and user.name %}
+              <h3 style="color: white; margin-top: 6px;">Hey, {{ user.name }}! 😎</h3>
+          {% endif %}
+      </div>
+        <ul>
+            <li><a href="{{ url_for('dashboard') }}"><i class="bi bi-house-door"></i> Home</a></li>
+            <li><a href="#post-creation"><i class="bi bi-pencil-square"></i> Create Post</a></li>
+            <li><a href="#post-preview"><i class="bi bi-eye"></i> Post Preview</a></li>
+            <li><a href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+        </ul>
+    </div>
+
+    
+
+    <!-- Main Content -->
+    <div class="content" style="margin-left: 250px; padding: 0 20px;">
+     
+
+    <!-- post-selection-section -->
+    <form action="{{ url_for('generate_post') }}" method="post">
+
+      <div class="creation-container single-services wow fadeIn" id="post-creation" data-wow-duration="1s" data-wow-delay="0.2s">
+          <h1>Create Your Post</h1>
+  
+          <div class="topic">
+              <h2>Enter Your Topic</h2>
+              <input type="text" id="topic" name="user_input" placeholder="Enter your topic or an experience" required>
+          </div>
+  
+          <div class="writing-style">
+              <h2 class="mb-2">Select Writing Style</h2>
+              <div class="row g-2"> 
+                <div class="col-6">
+                  <div class="custom-radio">
+                    <input class="hidden-radio" type="radio" name="writing_style" value="Professional" id="optionA">
+                    <label for="optionA">Professional</label>
+                  </div>
+                </div>
+            
+                <div class="col-6">
+                  <div class="custom-radio">
+                    <input class="hidden-radio" type="radio" name="writing_style" value="Storytelling" id="optionB">
+                    <label for="optionB">Storytelling</label>
+                  </div>
+                </div>
+            
+                <div class="col-6">
+                  <div class="custom-radio">
+                    <input class="hidden-radio" type="radio" name="writing_style" value="Casual" id="optionC">
+                    <label for="optionC">Casual</label>
+                  </div>
+                </div>
+            
+                <div class="col-6">
+                  <div class="custom-radio">
+                    <input class="hidden-radio" type="radio" name="writing_style" value="custom" id="customOption">
+                    <label for="customOption">Custom</label>
+                  </div>
+                </div>
+            
+                <!-- Custom Input Field (Initially Hidden) -->
+                <div class="col-12">
+                  <input type="text" id="customInput" name="custom_input" placeholder="Enter custom style..." style="display: none;" class="form-control mt-2">
+                </div>
+              </div>
+            
+            <script>
+                document.addEventListener("DOMContentLoaded", function () {
+                    const customOption = document.getElementById('customOption');
+                    const customInput = document.getElementById('customInput');
+                    const allRadios = document.getElementsByName('writing_style');
+            
+                    // Check when any radio button is clicked
+                    allRadios.forEach(radio => {
+                        radio.addEventListener('change', function () {
+                            if (customOption.checked) {
+                                customInput.style.display = "block";  // Show input
+                                customInput.disabled = false;  // Enable input
+                                customInput.setAttribute("required", "true");  // Make it required
+                            } else {
+                                customInput.style.display = "none";  // Hide input
+                                customInput.disabled = true;  // Disable input
+                                customInput.removeAttribute("required");  // Remove required
+                            }
+                        });
+                    });
+                });
+            </script>
+            <div class="container mt-5" style="display: flex; flex-direction: column; align-items: center;">
+              <!-- Hidden file input -->
+              <input type="file" id="pdfUpload" accept="application/pdf" class="d-none" onchange="updateFileName()">
+              
+              <!-- Custom Upload Button -->
+              <label for="pdfUpload" class="btn btn-primary">
+                <i class="bi bi-upload"></i> You can also add a PDF
+              </label>
+            
+              <!-- File name display -->
+              <p id="fileName" style="margin-top: 10px; display: none;"></p>
+            
+              <!-- Upload Button -->
+              <button class="btn btn-success mt-2" onclick="uploadFile()">Upload</button>
+            </div>
+            
+            <script>
+              function updateFileName() {
+                const fileInput = document.getElementById('pdfUpload');
+                const fileNameDisplay = document.getElementById('fileName');
+            
+                if (fileInput.files.length > 0) {
+                  fileNameDisplay.textContent = "Selected: " + fileInput.files[0].name;
+                  fileNameDisplay.style.display = "block";
+                } else {
+                  fileNameDisplay.style.display = "none";
+                }
+              }
+            
+              function uploadFile() {
+                const fileInput = document.getElementById('pdfUpload');
+                if (fileInput.files.length === 0) {
+                  alert("Please select a file first!");
+                  return;
+                }
+            
+                const file = fileInput.files[0];
+                const formData = new FormData();
+                formData.append("file", file);
+            
+                fetch("http://127.0.0.1:5000/upload", {
+                  method: "POST",
+                  body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                  alert("File uploaded successfully: " + data.filename);
+                })
+                .catch(error => {
+                  console.error("Error:", error);
+                  alert("File upload failed!");
+                });
+              }
+            </script>            
+          </div>
+
+  
+          <button type="submit" class="main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s">
+              Generate Post
+          </button>
+      </div>
+  </form>
+  
+  <script>
+      // Enable custom input field only when "Custom" option is selected
+      document.getElementById('customOption').addEventListener('change', function() {
+          document.getElementById('customInput').disabled = !this.checked;
+      });
+  </script>  
+
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+  <div class="flash-container">
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endwith %}
+    <!-- post-preview-section -->
+    <div class="preview-container single-services text-center mt-30 wow fadeIn" id="post-preview" data-wow-duration="1s" data-wow-delay="0.2s">
+        <div class="upper-conatiner">
+            <div class="edit-options">
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-type-bold"></i></button>
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-type-italic"></i></button>
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-list-ul"></i></button>
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-list-ol"></i></button>
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-arrow-counterclockwise"></i></button>
+              <button class="edit-button main-btn wow fadeInUp" data-wow-duration="1.3s" data-wow-delay="1.1s"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+            <div class="screen">
+              <h2>Post Preview</h2>
+            </div>
+          </div>
+      
+          <div class="lower-container">
+            <div class="inputBox">
+              <form action="{{ url_for('post_to_linkedin') }}" method="post">
+                  <textarea id="postInput" name="final_post_content" placeholder="Write something....">{% if post %}{{ post }}{% endif %}</textarea>
+                  <div class="media">
+                      <div style="display: flex; flex-direction: row; gap: 40px;">
+                          <button class="edit-button main-btn wow fadeInUp" ><i class="bi bi-image"></i></button>
+                      </div>
+                      <button type="submit" class="edit-button main-btn wow fadeInUp">Post on LinkedIn</button>
+                  </div>
+              </form>
+          </div>
+          
+          
+                <div class="add-media">
+
+                </div>
+                <div class="post-preview">
+                  <div class="post">
+
+                    <div class="profile">
+                      <img src="{{ user.profile_picture }}" alt="Udit Bhatia">
+                      <div class="name">
+                        <span style="font-size: 1rem; font-weight: bold;">{{user.name}}</span>
+                        <div style="display: flex; flex-direction: row;">
+                          <span>Now</span>
+                          <div class="dot"></div>
+                          <i class="bi bi-globe-central-south-asia"></i>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="content">
+                      <div class="text-preview" id="postPreview"></div>
+                    </div>
+
+                    <div class="reaction">
+                      <div style="display: flex; flex-direction: row; align-items: center; gap: 10px;">
+                        <img src="../static/assets/images/team/udit.jpeg" alt="udit" class="reactions">
+                        <span>Udit Bhatia and 79 others</span>
+                      </div>
+                      <div class="comments">
+                          <span>10 comments</span>
+                          <div class="dot"></div>
+                          <span>3 reposts</span>
+                      </div>
+                    </div>
+
+                    <div class="horizontal-line"></div>
+
+                    <div class="react">
+                      <div class="react-type">
+                        <i class="bi bi-hand-thumbs-up flip-horizontal"></i>
+                        <span>Like</span>
+                      </div>
+                      <div class="react-type">
+                        <i class="bi bi-chat"></i>
+                        <span>Comment</span>
+                      </div>
+                      <div class="react-type">
+                        <i class="bi bi-chat"></i>
+                        <span>Share</span>
+                      </div>
+                      <div class="react-type">
+                        <i class="bi bi-send"></i>
+                        <span>Send</span>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+          </div>
+    </div>
+    <!-- post-preview-section -->
+
+  
+
+  <!--====== BACK TOP TOP PART START ======-->
+  <a href="#" class="back-to-top"> <i class="lni lni-chevron-up"> </i> </a>
+  <!--====== BACK TOP TOP PART ENDS ======-->
+
+
+
+
+    <script>
+      // Ensure input is hidden initially
+      window.addEventListener('DOMContentLoaded', () => {
+        const customOption = document.getElementById('customOption');
+        const customInput = document.getElementById('customInput');
+
+        if (!customOption.checked) {
+          customInput.style.display = 'none';
+        }
+      });
+
+
+      const postInput = document.getElementById('postInput');
+      const postPreview = document.getElementById('postPreview');
+    
+      postInput.addEventListener('input', () => {
+        // Update post preview content
+        postPreview.innerHTML = postInput.value;
+    
+        // Adjust textarea height
+        postInput.style.height = 'auto'; // Reset height to recalculate
+        postInput.style.height = postInput.scrollHeight + 'px'; // Set height to content height
+    
+        // Adjust post preview height
+        postPreview.style.height = 'auto';
+        postPreview.style.height = postPreview.scrollHeight + 'px';
+      });
+
+      //one option selection
+      const radioButtons = document.querySelectorAll('input[name="writingStyle"]');
+
+      //custom option appearance
+      const customOption = document.getElementById('customOption');
+      const customInput = document.getElementById('customInput');
+
+      radioButtons.forEach(radio => {
+        radio.addEventListener('change', () => {
+          if (customOption.checked) {
+            customInput.style.display = 'block';
+          } else {
+            customInput.style.display = 'none';
+            customInput.value = ''; // Clear input when hidden
+          }
+        });
+      });
+
+      // main.js
+      (function () {
+      "use strict";
+
+      // ==== Preloader
+      window.onload = function () {
+        window.setTimeout(fadeout, 500);
+      };
+
+      function fadeout() {
+        document.querySelector(".preloader").style.opacity = "0";
+        document.querySelector(".preloader").style.display = "none";
+      }
+
+      // ======= Sticky
+      window.onscroll = function () {
+        const header_navbar = document.querySelector(".navbar-area");
+        const sticky = header_navbar.offsetTop;
+        const logo = document.querySelector(".navbar-brand img");
+      
+        if (window.pageYOffset > sticky) {
+          header_navbar.classList.add("sticky");
+          logo.src = "../static/assets/images/logo/postify-logo-03-01.png";
+        } else {
+          header_navbar.classList.remove("sticky");
+          logo.src = "../static/assets/images/logo/postify-logo-03-01.png";
+        }
+
+      // show or hide the back-top-top button
+      const backToTop = document.querySelector(".back-to-top");
+      if (
+        document.body.scrollTop > 50 ||
+        document.documentElement.scrollTop > 50
+      ) {
+        backToTop.style.display = "flex";
+      } else {
+        backToTop.style.display = "none";
+      }
+      };
+
+      // ==== for menu scroll
+      const pageLink = document.querySelectorAll(".page-scroll");
+
+      pageLink.forEach((elem) => {
+        elem.addEventListener("click", (e) => {
+          e.preventDefault();
+          document.querySelector(elem.getAttribute("href")).scrollIntoView({
+            behavior: "smooth",
+            offsetTop: 1 - 60,
+          });
+        });
+      });
+
+      // section menu active
+      function onScroll(event) {
+        const sections = document.querySelectorAll(".page-scroll");
+        const scrollPos =
+          window.pageYOffset ||
+          document.documentElement.scrollTop ||
+          document.body.scrollTop;
+      
+        for (let i = 0; i < sections.length; i++) {
+          const currLink = sections[i];
+          const val = currLink.getAttribute("href");
+          const refElement = document.querySelector(val);
+          const scrollTopMinus = scrollPos + 73;
+          if (
+            refElement.offsetTop <= scrollTopMinus &&
+            refElement.offsetTop + refElement.offsetHeight > scrollTopMinus
+          ) {
+            document.querySelector(".page-scroll").classList.remove("active");
+            currLink.classList.add("active");
+          } else {
+            currLink.classList.remove("active");
+          }
+        }
+      }
+
+      window.document.addEventListener("scroll", onScroll);
+
+      //===== close navbar-collapse when a  clicked
+      let navbarToggler = document.querySelector(".navbar-toggler");
+      const navbarCollapse = document.querySelector(".navbar-collapse");
+
+      document.querySelectorAll(".page-scroll").forEach((e) =>
+        e.addEventListener("click", () => {
+          navbarToggler.classList.remove("active");
+          navbarCollapse.classList.remove("show");
+        })
+      );
+      navbarToggler.addEventListener("click", function () {
+        navbarToggler.classList.toggle("active");
+      });
+
+      //=====  WOW active
+      new WOW().init();
+
+
+})();
+    document.getElementById("postToLinkedIn").addEventListener("click", function () {
+        const postContent = document.getElementById("postInput").value;
+
+        if (!postContent.trim()) {
+            alert("Cannot post empty content!");
+            return;
+        }
+
+        fetch("/post_to_linkedin", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({ post_content: postContent }),
+        })
+        .then(response => response.text())
+        .then(data => alert(data))  // Display success/error message
+        .catch(error => console.error("Error:", error));
+    });
+
+
+
+
+    </script>
+
+    <!-- Bootstrap JS + Popper.js -->
+    <script src="../static/assets/js/editor.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.11.8/umd/popper.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.min.js"></script>
+  </body>
+</html>
